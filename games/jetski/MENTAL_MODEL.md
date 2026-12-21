@@ -29,7 +29,11 @@ adapted from romdev's racing example. `water.h` samples the same swell as
 the physics on a perspective grid and submits one triangle strip per
 row pair. Shading combines slope, reflections and projected ripples.
 A local 512 × 512 ripple texture follows the water in world coordinates.
-The GE filters it over the near surface. The far surface uses vertex colors
+The GE filters it over the near surface. A second pass uses a 32-metre
+wind field with ABGR4444 texels. The build bakes this field into 512 KiB
+to avoid spending the first menu frames generating noise. The two layers
+drift in opposite directions. The fine pass reuses the first pass's
+vertex positions, fades with distance and ends after row 16. The far surface uses vertex colors
 to keep the detail from shimmering. The build generates a 2048 × 128 panorama per
 course as four RGB565 texture pages. Camera heading selects the visible
 columns. The water samples that same panorama at displaced angles to
@@ -38,6 +42,11 @@ with varying scale and orientation. Rippling strips mirror them below the
 waterline. Edit `tools/horizons.mjs` and `tools/banks.mjs` to regenerate
 the images during the next build. The assembler embeds the generated binary
 data from `src/`.
+
+`harbor.h` places the bridge in the local track tangent frame. Each
+4.64-metre road panel projects separately to keep nearby geometry
+within GE coordinate limits. The boats bob with the sampled swell beyond
+the steering boundary. They and the bridge are scenery only.
 
 `hull.h` builds close craft and pilots from 3D panels. Each craft uses
 the local tangent and the wave heights across its beam and along the hull

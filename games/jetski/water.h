@@ -47,6 +47,7 @@ static void sky(void){
 // Warp texture coordinates with both swell height and current. No grid of tiles
 // fits inside the near field. The texture stays in world space on a turn.
 static U ripple[512*512] ALIGNED;
+extern const unsigned short glitter[512*512];
 static void initWater(void){
   for(int z=0;z<512;z++)for(int x=0;x<512;x++){
     int distortion=sinQ(x*2+z/2)/41+sinQ(x/2-z)/28;
@@ -57,6 +58,7 @@ static void initWater(void){
 }
 typedef struct {int x,y,z; U color;int u,v;} Water;
 static void wp(Water p){point(p.x,p.y,p.z,p.u,p.v,p.color);}
+static Water sheen[17][37];
 static void sea(void){
   gradient(0,100,480,172,pal[2],pal[4]);
   // One GE strip per row pair. Each sample feeds two strips.
@@ -68,20 +70,22 @@ static void sea(void){
   // Centre UV16 around the camera, changing origin only by whole periods.
   int originX=((eye.x+646400)/12800-50)*12800;
   int originZ=((eye.z+tick+646400)/12800-50)*12800-tick;
-  Water row[2][33];
-  for(int j=0;j<=24;j++){
-    int z=255+j*44+j*j*j*3/4;
+  int sx=((eye.x+321600)/3200-100)*3200;
+  int sz=((eye.z-tick+321600)/3200-100)*3200+tick;
+  Water row[2][37];
+  for(int j=0;j<=26;j++){
+    int z=255+j*40+j*j*j*3/5;
     Water *r=row[j&1],*prev=row[!(j&1)];
-    for(int i=0;i<=32;i++){
-      int x=(i-16)*z/15;
+    for(int i=0;i<=36;i++){
+      int x=(i-18)*z/17;
       int wx=eye.x+((eye.dx*(z-back)-eye.dz*(x+camSide))>>10);
       int wz=eye.z+((eye.dz*(z-back)+eye.dx*(x+camSide))>>10);
       int h=swell(wx,wz),tilt=swell(wx+43,wz-28)-h;
       int caustic=sinQ((wx+wz)/4+tick)+sinQ((wx-2*wz)/7-tick*2);
-      int light=97+h+tilt*10+caustic/35;
+      int light=78+h+tilt*12+caustic/39;
       U c=mix(pal[4],pal[5],light);
       static const int sun[]={259,372,628,397,-188};
-      int az=heading+(i-16)*16;
+      int az=heading+(i-18)*240/17;
       int column=(az+tilt*2+caustic/190)&2047;
       int rowY=clamp(127-300*camH/z+tilt*3+caustic/120,0,127);
       int tex=horizons[course][column>>9][rowY][column&511];
@@ -93,11 +97,28 @@ static void sea(void){
       int u=16384+(wx-originX+h)*16/25;
       int v=16384+(wz-originZ+h*2)*16/25;
       r[i]=(Water){x,h-camH,z,mix(c,pal[1],z/87),u,v};
+      if(j<=16){
+        // A second, finer wind field travels against the broad swell. Fade it
+        // before the ripples get smaller than a pixel in the distance.
+        int shine=clamp(56+tilt*3+clamp(65-reflection,0,65)*2,20,199);
+        shine=shine*clamp(16-j,0,8)/8;
+        int su=16384+(wx-sx+h+tilt)*32/25;
+        int sv=16384+(wz-sz+h+caustic/96)*32/25;
+        sheen[j][i]=(Water){x,h-camH,z,0xffffff|((U)shine<<24),su,sv};
+      }
       if(j){wp(prev[i]);wp(r[i]);}
     }
     if(j)batchType(4);
-    if(j==16){cmd(0x1e,0);cmd(0xc9,0);} // Subpixel ripples shimmer past 40 m.
+    if(j==17){cmd(0x1e,0);cmd(0xc9,0);} // Subpixel ripples shimmer past 40 m.
   }
+  cmd(0x1e,1);cmd(0x21,1);cmd(0xdf,0x32);
+  cmd(0xa0,(U)glitter);cmd(0xa8,(((U)glitter>>8)&0xf0000)|512);
+  cmd(0xc3,2);cmd(0xc9,0x100);fcmd(0x48,8);fcmd(0x49,8);cmd(0xcb,0);
+  for(int j=1;j<=16;j++){
+    for(int i=0;i<=36;i++){wp(sheen[j-1][i]);wp(sheen[j][i]);}
+    batchType(4);
+  }
+  cmd(0x1e,0);cmd(0x21,0);
   // World-anchored, wind-driven silver crests. Shorten and soften with distance.
   for(int i=0;i<530;i++){
     U seed=hash(i+course*304);
@@ -108,8 +129,9 @@ static void sea(void){
     int x=(((wz-eye.z)*eye.dx-(wx-eye.x)*eye.dz)>>10)-camSide;
     if(z<335||absI(x)>z)continue;
     int h=swell(wx,wz),highlight=sinQ((int)(seed&255)+tick*3);
-    int y=h-camH,span=3+(int)(seed%21);
-    U c=mix(pal[4],WHITE,clamp(99+highlight/9+h*2,30,249));
+    if(highlight<300)continue;
+    int y=h-camH,span=3+(int)(seed%12);
+    U c=mix(pal[4],WHITE,clamp(139+highlight/9+h*2,135,255));
     point(x-span,y,z,0,0,c);point(x,y+3,z+7,0,0,c);point(x+span,y,z-6,0,0,c);
   }
 }

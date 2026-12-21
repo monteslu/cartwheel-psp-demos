@@ -17,12 +17,23 @@ if(['tour','full'].includes(process.argv[3])){
 }
 if(['jump','full'].includes(process.argv[3])){
   different('approach','line');
+  // At the crossing the road must fill the space under the cables.
+  // A single oversized GE primitive vanished here, leaving 617 red pixels.
+  const road=image('start');
+  let deck=0;
+  for(let y=0;y<36;y++)for(let x=135;x<385;x++){
+    const [red,,blue]=pixel(road,x,y);
+    if(red>120&&red>blue*1.4)deck++;
+  }
+  assert.ok(deck>2000,'missing Crater Atoll bridge deck');
   different('arc0','arc9');
   // AIR is drawn at (195,47) in mint. A missed ramp cannot pass the check.
   const arc=image('arc3');
   assert.deepEqual(pixel(arc,199,47),[72,255,215]);
 }
-if(!['tour','jump'].includes(process.argv[3])){
+if(process.argv[3]==='crossing'){
+  for(let i=0;i<12;i++)different(i?'span'+(i-1):'entry','span'+i);
+}else if(!['tour','jump'].includes(process.argv[3])){
   different('title','go');different('launch','lean');different('lean','wide');
   if(['race','outside'].includes(process.argv[3])){
     assert.equal(diffImages(image('pause'),image('still')).gt16,0);

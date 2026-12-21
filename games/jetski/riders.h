@@ -1,3 +1,4 @@
+#include "harbor.h"
 static void buoy(Spot p,int side){
   if(!p.z||p.x<-60||p.x>540)return;
   int x=p.x,y=p.y,h=64000/p.z,w=1+h/6;
@@ -20,8 +21,23 @@ static void ramp(int s,Mark m){
   Spot a=project(s-run,m.x,tip*(800-run)/800),b=project(s,m.x,tip);
   if(!b.z||!a.z)return;
   int w=84000/a.z,v=84000/b.z;
+  // Rigid edge pontoons and a ribbed launch surface.
+  quad(a.x,a.y,w,b.x,b.y+tip*240/b.z,v,NAVY,RGB(17,54,71));
+  for(int d=-1;d<=1;d+=2){
+    int x=a.x+d*w,xx=b.x+d*v;
+    triangle(x,a.y,xx,b.y,xx,b.y+tip*240/b.z,RGB(116,47,34));
+  }
   quad(a.x,a.y,w,b.x,b.y,v,RED,GOLD);
   quad(a.x,a.y,w*4/5,b.x,b.y,v*4/5,NAVY,RGB(48,89,127));
+  for(int j=0;j<16;j++){
+    int x=(a.x*j+b.x*(16-j))/16,y=(a.y*j+b.y*(16-j))/16;
+    int half=(w*j+v*(16-j))/16;
+    if(a.y-b.y>25)rect(x-half*4/5,y,half*8/5,1,RGB(52,83,103));
+    if(j%4<2)for(int d=-1;d<=1;d+=2){
+      int xx=x+d*half*9/10;
+      quad(xx,y,half/14,xx+(a.x-b.x)/16,y+(a.y-b.y)/16,half/14,WHITE,RGB(190,209,231));
+    }
+  }
   for(int j=1;j<4;j++){
     int x=(a.x*j+b.x*(4-j))/4,y=(a.y*j+b.y*(4-j))/4,k=(w*j+v*(4-j))/7;
     triangle(x-k,y,x+k,y,x,y-k/3,GOLD);
@@ -64,6 +80,22 @@ static void craft(Spot p,int color,int turn,int high,int player,int throttle){
   if(!p.z||p.x<-90||p.x>570)return;
   int x=p.x,y=p.y,u=clamp(16500/p.z,3,62);
   int seat=(color-rider+6)%6;
+  // Soft hull contact and a broken reflection in the surface below the stern.
+  if(!high&&u>5){
+    batch();cmd(0x21,1);cmd(0xdf,0x32);
+    for(int j=-9;j<=9;j++){
+      int w=u*(100-j*j)/100;
+      int v=y+j*u/9;
+      quad(x,v,w,x,v+1+u/9,w,0x4b261907,0x35261907);
+    }
+    for(int j=0;j<u;j+=2){
+      int v=y+u*2/3+j,shift=sinQ(tick*4+j*15+seat*7)*u/8300;
+      int w=(u-j/2)*2/3;
+      U shade=(paints[color]&0xffffff)|((U)((u-j)*131/u)<<24);
+      quad(x+shift,v,w,x-shift,v+2,w,shade,shade);
+    }
+    batch();cmd(0x21,0);
+  }
   if(throttle>6)wake(seat);
   if(p.z<2700){
     // The spray originates at the stern, displaced by yaw in a turn.
@@ -92,7 +124,7 @@ static void craft(Spot p,int color,int turn,int high,int player,int throttle){
     quad(x,deck-u*3/2,u/3,x,deck-u,u/4,WHITE,black);
   }
   if(!high){
-    quad(x,y+u/8,u*3/5,x,y+u/4,u/2,mix(pal[4],paint,95),pal[5]);
+
     if(throttle>10)for(int i=0;i<48;i++){
       U k=hash(i+27*color);
       int t=(tick+(k&127))%32;
@@ -118,7 +150,26 @@ static void scene(void){
     int side=(seed&16)?1:-1;
     island(project(k*route->length/256,side*(3700+(int)(seed%3200)),0),seed,side,k);
   }
+  static const int stations[]={10500,11900,15700,13000,11600};
+  int bridge=stations[course];
+  int ahead=wrap(bridge-distance+1200)-1200;
+  if(ahead<19900)crossing(bridge);
+  // Bin visible boats once per frame alongside the markers and riders.
+  struct {int s;U id;} moored[13];
+  for(int j=0;j<13;j++)moored[j].s=0;
+  if(course!=4)for(int k=0;k<12;k++){
+    U id=hash(k+course*73+521);
+    static const int mooring[]={4970,15400,29300,8700};
+    int s=k?((k*route->length/12)+(int)(id%6300)):mooring[course];
+    int bin=wrap(s-distance+300)/1000;
+    if(bin<=12){moored[bin].s=s;moored[bin].id=id;}
+  }
   for(int j=12;j>=0;j--){
+    if(moored[j].s){
+      U id=moored[j].id;
+      int s=moored[j].s;
+      sloop(s,(id&4?1:-1)*(2410+(int)(id%1160)),id);
+    }
     for(int i=0;i<route->count;i++){
       Mark m=route->marks[i];int ahead=wrap(m.s-distance+300)-300;
       if(ahead<j*1000-300||ahead>=(j+1)*1000-300)continue;
@@ -146,7 +197,7 @@ static void scene(void){
       int dx=17+(seed&15)+age*(22+((seed>>5)&63))/10;
       int dy=age*(27-age)*(12+((seed>>12)&127))/224;
       int x=origin.x+d*dx,y=origin.y-dy+(int)((seed>>20)&31)-9;
-      int size=1+(seed>>26)%3;
+      int size=1+(seed>>26)%2;
       U foam=mix(pal[5],WHITE,90+(int)(seed%166));
       triangle(x-size,y,x+size,y+2,x+d*size,y-size*2,foam);
     }

@@ -6,9 +6,11 @@ Each game adapts its original assets and rules to the handheld.
 
 ## Jetski
 
-[Download Jetski.pbp for PPSSPP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/Jetski.pbp) · [PSP memory stick ZIP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/jetski-psp-0.2.0.zip) · [Controls and source](games/jetski/) · [Release notes](CHANGELOG.md)
+[Download Jetski.pbp for PPSSPP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.3.0/Jetski.pbp) · [PSP memory stick ZIP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.3.0/jetski-psp-0.3.0.zip) · [Controls and source](games/jetski/) · [Release notes](CHANGELOG.md)
 
-![Jetski racing toward the launch ramp at Crater Atoll](games/jetski/ramp.png)
+![Jetski racing toward the suspension bridge at Crater Atoll](games/jetski/race.png)
+
+[See all five courses and both chase cameras](games/jetski/README.md#course-previews)
 
 Open `Jetski.pbp` in [PPSSPP](https://www.ppsspp.org/). For Batocera,
 place that file in `roms/psp/`. For a PSP with homebrew support, extract

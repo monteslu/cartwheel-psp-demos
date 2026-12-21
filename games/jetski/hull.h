@@ -75,7 +75,10 @@ static void model(Spot p,int color,int turn,int air,int player,int throttle){
     for(int k=0;k<8;k++){
       int band=k<4?k:7-k;
       U col=band==0?ink:band==1?trim:band==2?red:j<=3?graphite:red;
+      if(band==2&&j==3)col=trim;
+      if(band==3&&j==2)col=ink;
       if(k<4)col=mix(col,NAVY,63);
+      else if(band==2)col=mix(col,WHITE,clamp(85+sinQ(j*31+roll*3)/11,0,171));
       if(j)face(a[k],a[k+1],prev[k+1],prev[k],col,mix(col,ink,24));
     }
     if(!j){
@@ -84,6 +87,23 @@ static void model(Spot p,int color,int turn,int air,int player,int throttle){
       face(vertex(-15,14,-137),vertex(15,14,-137),vertex(15,2,-137),vertex(-15,2,-137),trim,ink);
     }
     for(int k=0;k<9;k++)prev[k]=a[k];
+  }
+  // Traction ribs, polished rails, stern vents and a recessed jet nozzle.
+  for(int d=-1;d<=1;d+=2){
+    for(int j=0;j<5;j++){
+      int z=-130+j*7;
+      face(vertex(d*15,22,z),vertex(d*32,22,z),vertex(d*32,23,z+3),vertex(d*15,23,z+3),graphite,ink);
+    }
+    face(vertex(d*45,27,-98),vertex(d*55,32,0),vertex(d*55,28,0),vertex(d*45,24,-98),WHITE,graphite);
+    for(int j=0;j<3;j++){
+      int y=3+j*4;
+      face(vertex(d*18,y,-138),vertex(d*32,y,-138),vertex(d*32,y+2,-138),vertex(d*18,y+2,-138),ink,trim);
+    }
+  }
+  for(int j=0;j<12;j++){
+    int a=j*256/12,b=(j+1)*256/12;
+    face(vertex(sinQ(a)/94,6+sinQ(a+64)/128,-141),vertex(sinQ(b)/94,6+sinQ(b+64)/128,-141),
+         vertex(sinQ(b)/138,6+sinQ(b+64)/188,-143),vertex(sinQ(a)/138,6+sinQ(a+64)/188,-143),trim,graphite);
   }
   // Steering pole and crossbar, behind the hands from the chase view.
   face(vertex(-41,99,4),vertex(41,99,4),vertex(41,94,4),vertex(-41,94,4),trim,ink);
@@ -108,6 +128,15 @@ static void model(Spot p,int color,int turn,int air,int player,int throttle){
   for(int d=-1;d<=1;d+=2){
     face(vertex(lean+d*19,shoulder-6,-62+crouch),vertex(lean+d*24,shoulder-6,-56+crouch),
          vertex(lean/2+d*18,109-crouch,-73),vertex(lean/2+d*14,109-crouch,-75),graphite,ink);
+  }
+  // Printed racing bib. Interpolate each row across the sloped back panel.
+  if(player||p.z<1200)for(int j=0;j<7;j++){
+    int x=lean+(lean/2-lean)*(j+1)/9;
+    int y=shoulder-10-j*3,z=-70+crouch-(12+crouch)*(j+1)/9;
+    for(int i=0;i<5;i++)if(font[color+1][j]&(16>>i)){
+      int a=x+i*3-7;
+      face(vertex(a,y,z),vertex(a+3,y,z),vertex(a+3,y-3,z-2),vertex(a,y-3,z-2),ink,ink);
+    }
   }
   int z=-35+crouch;
   Ring chin={lean,shoulder+6,z,13,14},visor={lean,shoulder+16,z,17,20};

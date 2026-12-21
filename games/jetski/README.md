@@ -22,7 +22,7 @@ to take the shortest clean line through the buoys.
 
 ## Play
 
-Open [Jetski.pbp](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/Jetski.pbp) in PPSSPP. For a homebrew-capable PSP, extract the [memory-stick ZIP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/jetski-psp-0.2.0.zip) at the root of the card. Check for `PSP/GAME/Jetski/EBOOT.PBP`. Testing so far is in PPSSPP.
+Open [Jetski.pbp](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.3.0/Jetski.pbp) in PPSSPP. For a homebrew-capable PSP, extract the [memory-stick ZIP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.3.0/jetski-psp-0.3.0.zip) at the root of the card. Check for `PSP/GAME/Jetski/EBOOT.PBP`. Testing so far is in PPSSPP.
 
 Pick a course with left or right, a rider with
 up or down, water conditions with R and one or three laps with L.
@@ -60,14 +60,14 @@ For emulator tests, run these commands from the repository root. Omit the
 last argument to the capture command to test the ELF directly.
 
 ```sh
-for test in full race outside; do
+for test in full crossing race outside; do
   node tests/jetski-psp.mjs "$test" "$test" dist/Jetski.pbp &&
     node tests/jetski-psp-review.mjs "$test" "$test" || exit 1
 done
 ```
 
 The first test covers five previews, a ramp, audio and camera controls. The
-other two check winning and losing a lap and retrying. The tests save captures under `out/jetski-psp/`. See the
+crossing test captures the bridge approach every five frames. The last two check winning and losing a lap and retrying. The tests save captures under `out/jetski-psp/`. See the
 [implementation notes](MENTAL_MODEL.md) and [troubleshooting](TROUBLESHOOTING.md).
 
 ## Scope

@@ -22,7 +22,16 @@ static void hud(void){
     quad(75,45,83,66,232,80,NAVY,RGB(10,49,84));
     quad(92,12,102,75,57,102,NAVY,NAVY);
     quad(175,12,4,158,57,4,MINT,MINT);
-    label(12,19,"JET",4,WHITE);label(84,19,"SKI",4,GOLD);
+    // Sloped racing type, with the shadow cut on the same baseline.
+    for(int pass=1;pass>=0;pass--)for(int i=0;i<6;i++)for(int j=0;j<7;j++){
+      const char *title="JETSKI";
+      U color=pass?RGB(5,11,26):mix(i<3?WHITE:RGB(255,253,160),i<3?RGB(105,190,255):RGB(255,108,9),j*39);
+      for(int k=0;k<5;k++)if(font[title[i]-'A'+10][j]&(16>>k)){
+        int x=10+23*i+4*k+7-j+pass,y=18+j*4+pass*3;
+        quad(x,y,2,x-1,y+4,2,color,color);
+      }
+    }
+    for(int j=0;j<4;j++)rect(12,61+j*45,130-j*2,1,RGB(45,99,136));
     label(14,67,"LEFT RIGHT  COURSE",1,MINT);
     label(14,81,route->name,2,WHITE);
     label(14,112,"UP DOWN    RIDER",1,MINT);
@@ -35,13 +44,23 @@ static void hud(void){
     text(151,242,"CROSS TO LAUNCH",2,GOLD);
     return;
   }
-  rect(7,7,110,28,NAVY);rect(7,7,3,28,MINT);
+  quad(60,6,65,54,35,64,RGB(19,49,78),NAVY);
+  quad(123,6,2,111,35,2,WHITE,MINT);
+  rect(6,10,3,20,MINT);
   text(17,12,"POS",1,MINT);number(16,21,rank,1,1,WHITE);text(28,21,"OF SIX",1,WHITE);
   text(74,12,"LAP",1,MINT);number(73,21,clamp(distance/route->length+1,1,laps),1,1,WHITE);
   text(83,21,"OF",1,WHITE);number(99,21,laps,1,1,WHITE);
-  rect(406,7,67,26,NAVY);clockText(413,13,raceTime);
-  rect(8,230,93,33,NAVY);number(14,235,speed*216/100,3,2,WHITE);
-  text(55,241,"KMH",1,MINT);rect(14,254,80,4,RGB(65,79,110));rect(14,254,80*fuel/180,4,boost?GOLD:MINT);
+  quad(439,6,42,445,33,42,RGB(19,49,78),NAVY);quad(397,6,2,403,33,2,WHITE,MINT);clockText(413,13,raceTime);
+  quad(52,220,65,40,264,65,RGB(15,51,83),NAVY);
+  quad(116,220,2,104,264,2,MINT,RGB(24,115,187));
+  for(int j=0;j<19;j++){
+    int h=3+j/3,x=11+j*5;
+    U col=5*j<speed?(j<13?MINT:j<16?GOLD:RED):RGB(58,88,116);
+    quad(x,230-h,2,x-2,230,2,col,col);
+  }
+  number(12,235,speed*216/100,3,2,WHITE);
+  text(55,241,"KMH",1,MINT);text(12,253,"JET",1,GOLD);
+  rect(34,254,60,5,RGB(65,79,110));rect(34,254,60*fuel/180,5,boost?GOLD:MINT);
   map(415,215);
   rect(0,269,480,3,NAVY);rect(0,269,480*distance/(route->length*laps),3,GOLD);
   if(mode==GRID){

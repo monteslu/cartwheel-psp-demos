@@ -75,3 +75,25 @@ for(let c=0;c<5;c++)for(let n=0;n<8;n++){
  }
 }
 writeFileSync(new URL('../games/jetski/src/banks.bin',import.meta.url),out);
+
+// Seamless 32 m wind field. Store prefiltered colour and opacity in ABGR4444.
+const sheen=Buffer.alloc(512*512*2);
+function wind(x,y,size,key){
+  const mask=512/size-1,i=x/size|0,j=y/size|0;
+  const u=(x%size)/size,v=(y%size)/size;
+  function at(x,y){
+    let k=(x&mask)+((y&mask)<<10)+key;
+    k=Math.imul(k^(k>>>16),0x7feb352d);
+    k=Math.imul(k^(k>>>15),0x846ca68b);
+    return ((k^(k>>>16))&255)-128;
+  }
+  return (at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v;
+}
+for(let z=0;z<512;z++)for(let x=0;x<512;x++){
+  const y=(z*2+512+wind(x,z,32,23)/5+wind(x,z,8,51)/13)&511;
+  const slope=wind(x,y,8,206)+wind(x,y,4,117)*.75+wind(x,y,2,319)*.5;
+  const opacity=clamp((Math.abs(slope)-20)*2)>>4;
+  const tint=slope<0?0x210:slope>130?0xfff:0xfeb;
+  sheen.writeUInt16LE(tint|(opacity<<12),2*(x+z*512));
+}
+writeFileSync(new URL('../games/jetski/src/sheen.bin',import.meta.url),sheen);

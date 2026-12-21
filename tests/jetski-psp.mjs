@@ -13,7 +13,11 @@ try {
    console.log(name);
  };
  await drive('title',18);
- if(process.argv[3]==='tour'||process.argv[3]==='full'){
+ if(process.argv[3]==='crossing'){
+   await drive('grid',144,{b:true});
+   await drive('entry',127,{b:true});
+   for(let i=0;i<12;i++)await drive('span'+i,5,{b:true});
+ }else if(process.argv[3]==='tour'||process.argv[3]==='full'){
    for(let i=1;i<=5;i++){
      await drive('menu'+i,5,{right:true});
      await drive('view'+i,12);
@@ -34,7 +38,7 @@ try {
      await drive('ready',8);
    }
  }
- if(!['tour','jump'].includes(process.argv[3])){
+ if(!['tour','jump','crossing'].includes(process.argv[3])){
    await drive('go',120,{b:true});
    await drive('launch',91,{b:true});
    await drive('lean',19,{b:true,left:true});

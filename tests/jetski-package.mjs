@@ -6,7 +6,7 @@ import {join} from 'node:path';
 const dir=process.argv[2]||'dist';
 const pbp=readFileSync(join(dir,'Jetski.pbp'));
 const elf=readFileSync(process.argv[2]?join(dir,'jetski.elf'):'games/jetski/jetski.elf');
-const zip=join(dir,'jetski-psp-0.2.0.zip');
+const zip=join(dir,'jetski-psp-0.3.0.zip');
 const eboot=execFileSync('unzip',['-p',zip,'PSP/GAME/Jetski/EBOOT.PBP'],{maxBuffer:16*1024*1024});
 assert.ok(eboot.equals(pbp),'archive must contain the same PBP');
 assert.equal(pbp.toString('ascii',0,4),'\0PBP');

@@ -7,3 +7,7 @@ horizons:
 .globl banks
 banks:
 .incbin "src/banks.bin"
+.balign 64
+.globl glitter
+glitter:
+.incbin "src/sheen.bin"

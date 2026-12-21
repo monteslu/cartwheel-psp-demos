@@ -42,4 +42,4 @@ assert.deepEqual(game.subarray(game.readUInt32LE(32),game.readUInt32LE(36)),elf)
 mkdirSync('dist/PSP/GAME/Jetski',{recursive:true});
 writeFileSync('dist/Jetski.pbp',game);
 writeFileSync('dist/PSP/GAME/Jetski/EBOOT.PBP',game);
-execFileSync('zip',['-X','-9','-q','jetski-psp-0.2.0.zip','PSP/GAME/Jetski/EBOOT.PBP'],{cwd:'dist'});
+execFileSync('zip',['-X','-9','-q','jetski-psp-0.3.0.zip','PSP/GAME/Jetski/EBOOT.PBP'],{cwd:'dist'});
