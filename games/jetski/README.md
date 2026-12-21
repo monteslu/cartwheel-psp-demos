@@ -7,6 +7,8 @@ to take the shortest clean line through the buoys.
 
 ![Six-rider start at Crater Atoll](race.png)
 ![Approaching the first jump in the lagoon](ramp.png)
+![Banking into a turn](lean.png)
+![Airborne over the lagoon](jump.png)
 
 ## Play
 

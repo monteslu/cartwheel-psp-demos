@@ -28,8 +28,20 @@ clean gates and jumps. AI opponents run independent pace and lane cycles.
 adapted from romdev's racing example. `water.h` samples the same swell as
 the physics on a perspective grid and submits one triangle strip per
 row pair. Shading combines slope, reflections and projected ripples.
-The banks use track-section seeds. `riders.h` projects the course objects
-and draws layered silhouettes from far to near. `display.h` draws the
+A local 512 × 512 ripple texture follows the water in world coordinates.
+The GE filters it over the near surface. The far surface uses vertex colors
+to keep the detail from shimmering. Shoreline props are projected silhouettes
+seeded by track section.
+
+`hull.h` builds close craft and pilots from 3D panels. Each craft uses
+the local tangent and the wave heights across its beam and along the hull
+to roll and pitch. In the air the launch velocity controls pitch. The pilot
+leans into a turn and crouches while accelerating and landing. The GE draws
+the panels in depth buckets. Distant riders switch to a simplified silhouette
+at 27 metres. `riders.h` projects recent positions onto the water for the wake,
+leaving gaps when the craft is airborne.
+
+`display.h` draws the
 480 by 272 overlay. The framebuffer stride is 512 pixels.
 
 `tests/jetski-psp.mjs` in the repository root uses romdev to play the ELF

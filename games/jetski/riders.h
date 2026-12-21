@@ -24,21 +24,44 @@ static void ramp(int s,Mark m){
     triangle(x-k,y+2,x+k,y+2,x,y-k/3+3,NAVY);
   }
 }
+#include "hull.h"
+// Project wake history in course space. Leave gaps during jumps.
+static void wake(int seat){
+  Spot last={0,0,0};
+  int width=0;
+  for(int j=0;j<raceTime&&j<12;j++){
+    Trail t=trail[seat][(raceTime-j)&31];
+    if(!t.wet){last.z=0;continue;}
+    int s=t.s-118;
+    Spot p=project(s,t.side,surface(s,t.side));
+    if(!p.z||p.y>370)break;
+    int w=(14+j*3)*240/p.z;
+    if(last.z){
+      int foam=clamp(j*18,0,220);
+      quad(last.x,last.y,width,p.x,p.y,w,mix(WHITE,mix(pal[4],pal[5],96),foam),mix(WHITE,mix(pal[4],pal[5],96),foam+21));
+      for(int d=-1;d<=1;d+=2){
+        int r=sinQ(t.s/4+seat*35+d*26)*w/4400;
+        int a=last.x+d*width*2,b=p.x+d*w*2+r;
+        int lip=1+w/10;
+        quad(a,last.y,lip,b,p.y,lip,mix(WHITE,mix(pal[4],pal[5],96),foam),mix(WHITE,mix(pal[4],pal[5],96),foam+12));
+      }
+    }
+    width=w;last=p;
+  }
+}
 static void craft(Spot p,int color,int turn,int high,int player,int throttle){
   if(!p.z||p.x<-90||p.x>570)return;
   int x=p.x,y=p.y,u=clamp(16500/p.z,3,62);
-  int deck=y-u/2,hip=x+turn*u/80,bust=x+turn*u/46;
-  U paint=paints[color],shade=mix(paint,NAVY,126),black=RGB(13,22,40);
-  U skin=RGB(224,137,86),silver=RGB(176,217,231);
+  int seat=(color-rider+6)%6;
+  if(throttle>6)wake(seat);
+  if(p.z<2700){
+    // The spray originates at the stern, displaced by yaw in a turn.
+    int shift=turn*345/p.z;
+    x-=shift;y+=u*3/4;
+  }
+  int deck=y-u/2;
+  U paint=paints[color],black=RGB(13,22,40);
   if(throttle>6&&!high){
-    int last=x,width=u/5;
-    for(int i=1;i<=8;i++){
-      int drift=sinQ(tick*4+i*29+color*33)*u/6200-turn*i*u/550;
-      int a=u*(3+i)/16+sinQ(i*18-tick*3)*u/8800;
-      quad(last,y+(i-1)*u/2,width,x+drift,y+i*u/2,a,
-           mix(WHITE,pal[5],(i-1)*29),mix(WHITE,pal[5],i*29));
-      last=x+drift;width=a;
-    }
     for(int i=0;i<(player?68:19);i++){
       U k=hash(i+color*111);
       int age=(tick+(k&63))%38,d=(i&1)?1:-1;
@@ -50,41 +73,15 @@ static void craft(Spot p,int color,int turn,int high,int player,int throttle){
       triangle(px-size,py,px+size,py-size,px+d*size*2,py+size*2,foam);
     }
   }
-  // Flared bow, rub rail, recessed deck, exhaust and stern.
-  quad(x,deck-u/2,u*2/3,x,y,u,paint,shade);
-  quad(x,deck,u,x,y+u/4,u*4/5,black,NAVY);
-  quad(x,deck-u/8,u,x,y-u/5,u*9/10,WHITE,silver);
-  quad(x,deck-u/10,u*3/4,x,y-u/7,u*2/3,paint,shade);
-  quad(x,deck-u/3,u/2,x,deck+u/4,u/2,black,NAVY);
-  for(int d=-1;d<=1;d+=2){
-    quad(x+d*u*3/4,deck-u/2,u/9,x+d*u*4/5,deck+u/6,u/7,paint,shade);
-    quad(x+d*u/3,deck+u/9,u/7,hip+d*u/5,deck-u*3/4,u/5,black,RGB(45,63,91));
-    quad(x+d*u/3,deck,u/7,x+d*u/3,deck+u/5,u/6,paint,black);
-
+  if(player||p.z<2700)model(p,color,turn,high,player,throttle);
+  else{
+    // At distance the entire rider covers fewer than thirty pixels.
+    quad(x,deck,u,x,y,u*3/4,paint,black);
+    quad(x,deck-u,u/2,x,deck,u/3,paint,black);
+    quad(x,deck-u*3/2,u/3,x,deck-u,u/4,WHITE,black);
   }
-  int shoulder=deck-3*u/2+(throttle>40?u/6:0),head=shoulder-u/2;
-  quad(x,deck-u,9*u/10,x,deck-u+3,9*u/10,black,silver);
-  for(int side=-1;side<=1;side+=2){
-    int elbow=hip+side*u*4/5;
-    quad(bust+side*u/3,shoulder,u/5,elbow,shoulder+u*2/3,u/8,paint,shade);
-    quad(elbow,shoulder+u*2/3,u/8,x+side*u*3/5,deck-u,u/8,skin,black);
-    quad(hip+side*u/3,deck-u/2,u/8,x+side*u*2/3,deck-u/9,u/9,shade,black);
-    quad(x+side*u*5/6,deck-u/5,u/8,x+side*u*2/3,y+u/8,u/12,paint,shade);
-  }
-  quad(hip,deck-u/2,u/3,bust,shoulder,u/2,black,paint);
-  quad(hip,deck-u*3/4,u/3,bust,shoulder+u/5,u/2,paint,shade);
-  quad(hip,deck-u*2/3,u/3,bust,shoulder+u/8,u/5,black,NAVY);
-  quad(bust,shoulder+u/3,u/4,bust,shoulder+u*2/3,u/5,WHITE,silver);
-  quad(bust,shoulder,u/2,bust,shoulder-u/9,u/3,paint,shade);
-  quad(hip,deck-u/2,u/3,hip,deck-u*2/3,u/3,paint,shade);
-  // Helmet crown and contrasting rear stripe.
-  quad(bust,shoulder+u/10,u/5,bust,head,u/3,black,shade);
-  quad(bust,head,u/3,bust,head-u/5,u/5,paint,WHITE);
-  quad(bust,head-u/6,u/12,bust,shoulder,u/12,WHITE,silver);
-  rect(x-u/3,y-u/10,2*u/3,1+u/5,silver);
-  rect(x-u/4,y-u/12,u/2,1+u/6,black);
   if(!high){
-    quad(x,y+u/7,u*4/5,x,y+u/3,u/2,mix(pal[4],paint,95),pal[5]);
+    quad(x,y+u/8,u*3/5,x,y+u/4,u/2,mix(pal[4],paint,95),pal[5]);
     if(throttle>10)for(int i=0;i<48;i++){
       U k=hash(i+27*color);
       int t=(tick+(k&127))%32;
@@ -99,7 +96,7 @@ static void scene(void){
   pal=palette[course];
   back=wide?890:585;
   camSide=lateral*4/5;
-  camH=(wide?376:266)+surface(distance-240,lateral)/3+height*3/4;
+  camH=(wide?365:245)+surface(distance-240,lateral)/3+height*3/4;
   sky();sea();
   // Seed each bank by absolute track section, so scenery stays put on turns.
   int idx=wrap(distance)*256/route->length;

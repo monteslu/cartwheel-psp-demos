@@ -50,12 +50,31 @@ static void sky(void){
     }
   }
 }
-typedef struct {int x,y,z; U color;} Water;
-static void wp(Water p){point(p.x,p.y,p.z,0,0,p.color);}
+// One 128-metre patch of wind ripples, bilinearly filtered by the GE.
+// Warp texture coordinates with both swell height and current. No grid of tiles
+// fits inside the near field. The texture stays in world space on a turn.
+static U ripple[512*512] ALIGNED;
+static void initWater(void){
+  for(int z=0;z<512;z++)for(int x=0;x<512;x++){
+    int distortion=sinQ(x*2+z/2)/41+sinQ(x/2-z)/28;
+    int a=sinQ(z*9+x+distortion),b=sinQ(z*15-x*3+a/30),c=sinQ(z*25+x*2+b/58);
+    int v=clamp(129+(a+b+c)/76+(int)(hash(x+512*z)%25)-12,66,218);
+    ripple[x+512*z]=RGB(v,v,v);
+  }
+}
+typedef struct {int x,y,z; U color;int u,v;} Water;
+static void wp(Water p){point(p.x,p.y,p.z,p.u,p.v,p.color);}
 static void sea(void){
   gradient(0,100,480,172,pal[2],pal[4]);
   // One GE strip per row pair. Each sample feeds two strips.
   batch();
+  cmd(0x1e,1);
+  cmd(0xa0,(U)ripple);cmd(0xa8,(((U)ripple>>8)&0xf0000)|512);
+  cmd(0xb8,0x909);cmd(0xc3,3);cmd(0xc6,0x101);cmd(0xc7,0);
+  cmd(0xc9,0x10000);fcmd(0x48,4);fcmd(0x49,4);cmd(0xcb,0);
+  // Centre UV16 around the camera, changing origin only by whole periods.
+  int originX=((eye.x+646400)/12800-50)*12800;
+  int originZ=((eye.z+tick+646400)/12800-50)*12800-tick;
   Water row[2][33];
   for(int j=0;j<=24;j++){
     int z=255+j*44+j*j*j*3/4;
@@ -71,13 +90,16 @@ static void sea(void){
       int reflection=absI((i-16)*16-122-eye.dz/14+tilt*2);
       if(reflection<61)c=mix(c,RGB(255,245,199),clamp(38+tilt*20+caustic/18,0,250)*(61-reflection)/61);
       if(tilt>10)c=mix(c,WHITE,(tilt-10)*15);
-      r[i]=(Water){x,h-camH,z,mix(c,pal[1],z/87)};
+      int u=16384+(wx-originX+h)*16/25;
+      int v=16384+(wz-originZ+h*2)*16/25;
+      r[i]=(Water){x,h-camH,z,mix(c,pal[1],z/87),u,v};
       if(j){wp(prev[i]);wp(r[i]);}
     }
     if(j)batchType(4);
+    if(j==16){cmd(0x1e,0);cmd(0xc9,0);} // Subpixel ripples shimmer past 40 m.
   }
   // World-anchored, wind-driven silver crests. Shorten and soften with distance.
-  for(int i=0;i<274;i++){
+  for(int i=0;i<192;i++){
     U seed=hash(i+course*304);
     int dx=(int)((seed%4200)-2100),dz=(int)((seed>>16)%4200)-2100;
     int wx=((eye.x-dx+2100+210000)/4200-50)*4200+dx;
@@ -86,7 +108,7 @@ static void sea(void){
     int x=(((wz-eye.z)*eye.dx-(wx-eye.x)*eye.dz)>>10)-camSide;
     if(z<335||absI(x)>z)continue;
     int h=swell(wx,wz),highlight=sinQ((int)(seed&255)+tick*3);
-    int y=h-camH,span=9+(int)(seed%55);
+    int y=h-camH,span=8+(int)(seed%36);
     U c=mix(pal[4],WHITE,clamp(90+highlight/11+h*2,20,225));
     point(x-span,y,z,0,0,c);point(x,y+5,z+9,0,0,c);point(x+span,y,z-6,0,0,c);
   }
@@ -115,13 +137,30 @@ static void island(Spot p,U seed,int side){
     U gleam=mix(base,pal[5],18+j*71/ref);
     triangle(x+offset-width,y+j,x+offset+width,y+j+1,x+offset,y+j+3,gleam);
   }
-  quad(x,y-3,w,x,y+1,w*9/10,edge,edge);
+  quad(x,y-5,w,x,y+1,w*9/10,edge,mix(edge,pal[5],91));
+  // Low rocks and varying foliage break up the shoreline.
+  for(int k=0;k<13;k++){
+    U id=hash(seed+k*311);
+    int bx=x+((int)(id%187)-93)*w/100;
+    int radius=w*(3+((id>>19)%10))/100+1;
+    U stone=mix(dark,pal[1],(id>>10)&127);
+    quad(bx,y-3,radius,bx+radius/3,y-4-radius/2,radius/2,stone,light);
+    triangle(bx-radius,y-3,bx,y-3,bx+radius/3,y-4-radius/2,dark);
+  }
   int ridge=w*(8+(seed%31))/100;
   quad(top,y-h,ridge,x,y-4,w,dark,light);
   triangle(top-ridge,y-h,top+ridge/2,y-h,x-w/3,y-4,light);
   triangle(top+ridge,y-h,x+w,y-4,x+w/3,y-4,dark);
   if(course==1)quad(top,y-h,ridge,top,y-h*2/3,ridge+w/6,WHITE,RGB(174,211,240));
   if(course==0){
+    for(int k=0;k<24;k++){
+      U id=hash(seed+179*k);
+      int dx=(int)(id%155)-77;
+      int bx=x+dx*w/100,by=y-4-h*(100-absI(dx))/200;
+      int radius=w*(7+(id%13))/100;
+      U leaf=mix(dark,RGB(114,201,57),(id>>10)&127);
+      quad(bx,by,radius,bx+radius/4,by-radius,radius/3,dark,leaf);
+    }
     int count=1+(seed>>13)%6;
     for(int k=0;k<count;k++){
       U id=hash(seed+k*71);

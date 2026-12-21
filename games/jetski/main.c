@@ -13,6 +13,8 @@ static int mode,course,rider,chop=1,laps=1,wide,tick,raceTime,countdown,rank;
 static int distance,speed,lateral,slide,lean,height,lift,bounce,splash,damage,fuel,boost,clean,missed;
 static int bog,event,notice,ai[6],lane[6],slow[6];
 static Line eye;
+typedef struct {int s,side,wet;} Trail;
+static Trail trail[6][32];
 static int absI(int n){return n<0?-n:n;}
 static int clamp(int n,int a,int b){return n<a?a:n>b?b:n;}
 static int sinQ(int n){return sine[n&255];}
@@ -108,6 +110,7 @@ static void update(int keys,int edge){
       clean++;fuel=clamp(fuel+14,0,180);message(1);
     }else{missed++;bog=42;speed=speed*3/5;damage=14;message(4);}
   }
+  trail[0][raceTime&31]=(Trail){distance,lateral,height<12&&speed>6};
   rank=1;
   for(int i=1;i<6;i++){
     int pace=53+i*3+(sinQ(tick/2+i*57)>>7);
@@ -115,6 +118,7 @@ static void update(int keys,int edge){
     if(raceTime<45)pace=pace*raceTime/45;
     ai[i]+=pace;
     lane[i]=sinQ(ai[i]/83+47*i)*5/8+((i&1)?190:-190);
+    trail[i][raceTime&31]=(Trail){ai[i],lane[i],1};
     if(ai[i]>distance)rank++;
     if(!damage&&absI(ai[i]-distance)<220&&absI(lane[i]-lateral)<160&&height<65){
       slide=lateral<lane[i]?-22:22;speed=speed*4/5;slow[i]=22;damage=24;splash=16;
@@ -141,7 +145,7 @@ static void motor(void){
 }
 void _start(void){
   set_mode(0,480,272);set_buffer((void*)0x04000000,512,3,0);
-  channel=reserve(-1,2048,16);reset();
+  channel=reserve(-1,2048,16);initWater();reset();
   Pad pad={0};int prev=0;
   for(;;){
     wait_vblank();peek(&pad,1);

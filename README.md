@@ -15,6 +15,9 @@ with left and right. Hold Cross to launch and accelerate. Steer past the
 buoys in the direction of the arrows. Spend boost with Circle and switch
 the chase camera with L. Race one lap or three against five rivals.
 
+This playable prototype has 3D hulls and riders up close, simplified distant
+competitors, and a follow camera with assisted steering.
+
 Tested using romdev's PPSSPP core at 480×272. Physical PSP hardware has
 not been tested. The download is a homebrew ELF, not an installer for retail firmware.
 
