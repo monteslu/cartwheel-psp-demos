@@ -1,0 +1,42 @@
+# Cartwheel PSP Demos
+
+Play PSP homebrew adaptations of games from [Cartwheel Engine](https://github.com/monteslu/cartwheel-engine).
+These are standalone MIPS executables built in C with [romdev](https://romdev.org).
+Each game adapts its original assets and rules to the handheld.
+
+## Jetski
+
+[Download Jetski for PPSSPP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.1.0/jetski.elf) · [Controls and source](games/jetski/) · [Release notes](CHANGELOG.md)
+
+![Jetski racing toward the launch ramp at Crater Atoll](games/jetski/ramp.png)
+
+Open the ELF in [PPSSPP](https://www.ppsspp.org/). Pick one of five courses
+with left and right. Hold Cross to launch and accelerate. Steer past the
+buoys in the direction of the arrows. Spend boost with Circle and switch
+the chase camera with L. Race one lap or three against five rivals.
+
+Tested using romdev's PPSSPP core at 480×272. Physical PSP hardware has
+not been tested. The download is a homebrew ELF, not an installer for retail firmware.
+
+## Build
+
+Use Node.js 24 and a running romdev server with its PSP plugin. The server
+needs access to the checkout. Set `ROMDEV_URL` if it is running elsewhere
+than `http://127.0.0.1:7331`. Run these commands from the repository root.
+
+```sh
+node tools/build.mjs jetski
+node tests/jetski-psp.mjs views full
+node tests/jetski-psp-review.mjs views full
+```
+
+The build writes `games/jetski/jetski.elf`. The gameplay tests need a
+graphics-capable romdev host. See the [game guide](games/jetski/README.md)
+for complete race checks and [course conversion](games/jetski/MENTAL_MODEL.md).
+
+## Credits
+
+[MIT license](LICENSE). Jetski's course data and the romdev client come from
+[more-cartwheel-examples](https://github.com/monteslu/more-cartwheel-examples).
+The PSP setup and font are adapted from the romdev racing example.
+The capture checks use [Cartwheel Engine's PNG tools](https://github.com/monteslu/cartwheel-engine/blob/main/tools/lib/png.mjs).

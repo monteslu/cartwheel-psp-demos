@@ -1,0 +1,20 @@
+# Build outputs
+.romdev/
+*.elf
+*.o
+*.rel
+*.ihx
+*.lst
+*.map
+*.sym
+*.dbg
+
+# Editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+/out/
+/build/
+/dist/
