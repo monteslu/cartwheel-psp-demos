@@ -5,7 +5,7 @@ const rd=romdev({session:'jetski-psp-'+(process.argv[3]||'review')});
 const out=resolve('out/jetski-psp',process.argv[2]||'review');
 mkdirSync(out,{recursive:true});
 try {
- const load=await rd.tool('loadMedia',{platform:'psp',path:resolve('games/jetski/jetski.elf')});
+ const load=await rd.tool('loadMedia',{platform:'psp',path:resolve(process.argv[4]||'games/jetski/jetski.elf')});
  if(!load.loaded) throw Error(JSON.stringify(load).slice(0,360));
  const drive=async (name,frames,pad={})=>{
    await rd.set(pad);

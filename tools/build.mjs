@@ -8,6 +8,7 @@ const game = process.argv[2] || 'jetski';
 if (!/^[a-z][a-z0-9_-]*$/.test(game)) throw Error('Expected a game directory name');
 const path = fileURLToPath(new URL('../games/'+game+'/',import.meta.url));
 const outputPath = resolve(path,game+'.elf');
+if(game==='jetski'){ await import('./horizons.mjs'); await import('./banks.mjs'); }
 const rd = romdev({session:'psp-build-'+game});
 try {
   const result = await rd.tool('build',{platform:'psp',path,output:'rom',outputPath});

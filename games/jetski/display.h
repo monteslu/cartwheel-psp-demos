@@ -8,6 +8,10 @@ static void clockText(int x,int y,int t){
 static void map(int x,int y){
   for(int j=0;j<256;j+=2){
     Line a=route->line[j];
+    rect(x+a.x/1700-1,y+a.z/1700-1,4,4,NAVY);
+  }
+  for(int j=0;j<256;j+=2){
+    Line a=route->line[j];
     rect(x+a.x/1700,y+a.z/1700,2,2,WHITE);
   }
   rect(x+eye.x/1700-2,y+eye.z/1700-2,6,6,NAVY);

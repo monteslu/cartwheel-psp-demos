@@ -2,8 +2,12 @@ static void buoy(Spot p,int side){
   if(!p.z||p.x<-60||p.x>540)return;
   int x=p.x,y=p.y,h=64000/p.z,w=1+h/6;
   U c=side>0?RED:GOLD;
-  quad(x,y,w,x,y+2,w*2,MINT,WHITE);
-  quad(x,y,w,x,y-h/3,w/2,c,WHITE);
+  U shadow=mix(c,NAVY,124);
+  quad(x,y,w,x,y+2,w*2,WHITE,pal[5]);
+  quad(x,y,w,x,y-h/3,w/2,shadow,c);
+  quad(x-w/3,y,w/4,x-w/6,y-h/3,w/6,c,WHITE);
+  quad(x,y-h/8,w*4/5,x,y-h/6,w*3/4,WHITE,WHITE);
+  quad(x,y-1,w,x,y-1-h/18,w,NAVY,shadow);
   rect(x-w/5,y-h,1+w/3,h*3/4,NAVY);
   rect(x-w*2,y-h,w*4,h/3+1,NAVY);
   rect(x-w*2+1,y-h+1,w*4-2,h/3-1,c);
@@ -39,6 +43,13 @@ static void wake(int seat){
     if(last.z){
       int foam=clamp(j*18,0,220);
       quad(last.x,last.y,width,p.x,p.y,w,mix(WHITE,mix(pal[4],pal[5],96),foam),mix(WHITE,mix(pal[4],pal[5],96),foam+21));
+      for(int i=0;i<16;i++){
+        U rnd=hash(i+seat*179+(raceTime-j)*31);
+        int cx=p.x+((int)(rnd%119)-59)*w/40;
+        int cy=p.y+((int)(rnd>>9)%13-6)*w/12;
+        int r=1+(rnd>>17)%4*w/22;
+        triangle(cx-r,cy,cx+r,cy+1,cx,cy-r,mix(pal[5],WHITE,65+(rnd%192)));
+      }
       for(int d=-1;d<=1;d+=2){
         int r=sinQ(t.s/4+seat*35+d*26)*w/4400;
         int a=last.x+d*width*2,b=p.x+d*w*2+r;
@@ -62,13 +73,13 @@ static void craft(Spot p,int color,int turn,int high,int player,int throttle){
   int deck=y-u/2;
   U paint=paints[color],black=RGB(13,22,40);
   if(throttle>6&&!high){
-    for(int i=0;i<(player?68:19);i++){
+    for(int i=0;i<(player?111:29);i++){
       U k=hash(i+color*111);
       int age=(tick+(k&63))%38,d=(i&1)?1:-1;
       int len=age*throttle*u/1200;
       int px=x+d*(u/2+len/2+(int)(k%17)*u/37)-turn*len/75;
       int py=y+len-((age*(38-age)*(int)((k>>5)&7)*u)>>12);
-      int size=(u*(39-age)>>8)+1;
+      int size=(u*(39-age)>>9)+1;
       U foam=mix(pal[5],WHITE,100+(k%156));
       triangle(px-size,py,px+size,py-size,px+d*size*2,py+size*2,foam);
     }
@@ -105,7 +116,7 @@ static void scene(void){
     U seed=hash(k+713*course);
     if(seed%7<3)continue;
     int side=(seed&16)?1:-1;
-    island(project(k*route->length/256,side*(3700+(int)(seed%3200)),0),seed,side);
+    island(project(k*route->length/256,side*(3700+(int)(seed%3200)),0),seed,side,k);
   }
   for(int j=12;j>=0;j--){
     for(int i=0;i<route->count;i++){

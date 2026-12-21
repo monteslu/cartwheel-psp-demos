@@ -1,7 +1,8 @@
 # PSP checks
 
-- Load `jetski.elf` as a PSP homebrew executable in PPSSPP. The regular
-  `jetski.wasc` is a different build. Keep the ELF extension.
+- Load `Jetski.pbp` or `jetski.elf` as a PSP homebrew executable in PPSSPP. The regular
+  `jetski.wasc` is a different build. Use the packaged PBP for frontends that filter out ELF files.
+- If assembly fails on a missing binary, run `node tools/build.mjs jetski` at the repository root to generate both scenery files.
 - When building with romdev, pass this directory as the project path so
   the builder sees the local headers. The platform id is `psp`.
 - In romdev use port 0, `b` for Cross, `a` for Circle, `l` and `r` for

@@ -20,35 +20,28 @@ static const U palette[5][6]={
   {RGB(17,26,65),RGB(155,176,194),RGB(83,109,147),RGB(40,47,78),RGB(9,35,69),RGB(47,138,157)}
 };
 static const U *pal;
+extern const unsigned short horizons[5][4][128][512];
+static int heading;
 static void sky(void){
-  gradient(0,0,480,107,pal[0],pal[1]);
-  int sun=362+eye.dz/14;
-  for(int j=-17;j<18;j++){
-    int w=17-j*j/22;
-    rect(sun-w,52+j,w*2,1,mix(pal[1],RGB(255,251,198),course==4?68:240));
+  int best=-2000000,angle=0;
+  for(int i=0;i<256;i++){
+    int dot=eye.dx*sinQ(i+64)+eye.dz*sinQ(i);
+    if(dot>best){best=dot;angle=i;}
   }
-  for(int i=0;i<10;i++){
-    U seed=hash(i+122*course+7);
-    int x=((int)(seed%740)+tick/22+eye.dx/13+740)%740-145,y=15+(seed>>12)%61;
-    for(int j=0;j<5;j++){
-      int w=6+((seed>>(j*3))&15);
-      int t=y-1-(int)((seed>>(j*4))&7);
-      quad(x+j*8,t,w/4,x+j*9-3,y,w,mix(pal[1],WHITE,139),mix(pal[1],WHITE,40));
-    }
+  heading=angle*8+(eye.dz*sinQ(angle+64)-eye.dx*sinQ(angle))/3217;
+  batch();cmd(0x1e,1);
+  cmd(0xb8,0x709);cmd(0xc3,0);cmd(0xc6,0x101);cmd(0xc7,0x101);
+  cmd(0xc9,0);fcmd(0x48,1);fcmd(0x49,1);
+  for(int x=-240;x<240;){
+    int column=(heading+x)&2047,u=column&511,end=clamp(x+512-u,x,240);
+    U addr=(U)horizons[course][column>>9];
+    cmd(0xa0,addr);cmd(0xa8,((addr>>8)&0xf0000)|512);cmd(0xcb,0);
+    int a=u*64,b=clamp((u+end-x)*64,0,32767);
+    point(x,100,240,a,0,WHITE);point(end,100,240,b,0,WHITE);
+    point(x,-1,240,a,32767,WHITE);point(end,-1,240,b,32767,WHITE);
+    batchType(4);x=end;
   }
-  for(int j=0;j<3;j++){
-    int last=99;
-    for(int x=-12;x<=492;x+=9){
-      int k=x+eye.dx/8+eye.dz/5+course*74+j*83;
-      int y=76+j*7+(sinQ(k/2)+sinQ(k*3/5+84)/2+sinQ(k*2)/5)/(49+j*8);
-      if(course==1||course==2)y-=15;
-      U c=mix(pal[2],pal[3],j*80);
-
-      triangle(x-9,last,x,y,x,106,c);triangle(x-9,last,x-9,106,x,106,c);
-      if(course==1&&y<53)triangle(x-9,last,x,y,x-4,y+12,RGB(224,236,255));
-      last=y;
-    }
-  }
+  cmd(0x1e,0);
 }
 // One 128-metre patch of wind ripples, bilinearly filtered by the GE.
 // Warp texture coordinates with both swell height and current. No grid of tiles
@@ -87,8 +80,15 @@ static void sea(void){
       int caustic=sinQ((wx+wz)/4+tick)+sinQ((wx-2*wz)/7-tick*2);
       int light=97+h+tilt*10+caustic/35;
       U c=mix(pal[4],pal[5],light);
-      int reflection=absI((i-16)*16-122-eye.dz/14+tilt*2);
-      if(reflection<61)c=mix(c,RGB(255,245,199),clamp(38+tilt*20+caustic/18,0,250)*(61-reflection)/61);
+      static const int sun[]={259,372,628,397,-188};
+      int az=heading+(i-16)*16;
+      int column=(az+tilt*2+caustic/190)&2047;
+      int rowY=clamp(127-300*camH/z+tilt*3+caustic/120,0,127);
+      int tex=horizons[course][column>>9][rowY][column&511];
+      U env=RGB((tex&31)*8,((tex>>5)&63)*4,(tex>>11)*8);
+      c=mix(c,env,clamp(155-76000/z-tilt*5,12,193));
+      int reflection=absI(((az-sun[course]+tilt*2+1024)&2047)-1024);
+      if(reflection<65)c=mix(c,RGB(255,237,184),clamp(69+tilt*20+caustic/14,0,250)*(65-reflection)/65);
       if(tilt>10)c=mix(c,WHITE,(tilt-10)*15);
       int u=16384+(wx-originX+h)*16/25;
       int v=16384+(wz-originZ+h*2)*16/25;
@@ -99,7 +99,7 @@ static void sea(void){
     if(j==16){cmd(0x1e,0);cmd(0xc9,0);} // Subpixel ripples shimmer past 40 m.
   }
   // World-anchored, wind-driven silver crests. Shorten and soften with distance.
-  for(int i=0;i<192;i++){
+  for(int i=0;i<530;i++){
     U seed=hash(i+course*304);
     int dx=(int)((seed%4200)-2100),dz=(int)((seed>>16)%4200)-2100;
     int wx=((eye.x-dx+2100+210000)/4200-50)*4200+dx;
@@ -108,9 +108,9 @@ static void sea(void){
     int x=(((wz-eye.z)*eye.dx-(wx-eye.x)*eye.dz)>>10)-camSide;
     if(z<335||absI(x)>z)continue;
     int h=swell(wx,wz),highlight=sinQ((int)(seed&255)+tick*3);
-    int y=h-camH,span=8+(int)(seed%36);
-    U c=mix(pal[4],WHITE,clamp(90+highlight/11+h*2,20,225));
-    point(x-span,y,z,0,0,c);point(x,y+5,z+9,0,0,c);point(x+span,y,z-6,0,0,c);
+    int y=h-camH,span=3+(int)(seed%21);
+    U c=mix(pal[4],WHITE,clamp(99+highlight/9+h*2,30,249));
+    point(x-span,y,z,0,0,c);point(x,y+3,z+7,0,0,c);point(x+span,y,z-6,0,0,c);
   }
 }
 typedef struct {int x,y,z;} Spot;
@@ -122,82 +122,36 @@ static Spot project(int s,int side,int h){
   int x=((dz*eye.dx-dx*eye.dz)>>10)-camSide;
   return (Spot){240+240*x/z,100+240*(camH-h)/z,z};
 }
-static void island(Spot p,U seed,int side){
+extern const unsigned short banks[5][8][128][256];
+static void island(Spot p,U seed,int side,int section){
   if(!p.z||p.x < -400||p.x>880)return;
-  int x=p.x,y=p.y,w=(1250+(seed&1023))*240/p.z,h=w*(45+(seed>>11)%54)/100;
-  int top=x+((int)(seed%65)-32)*w/100;
-  U dark=mix(pal[3],pal[2],p.z/80),light=mix(dark,pal[1],36+(seed&31));
-  U edge=course==0?RGB(255,218,141):mix(light,pal[1],67);
-  int ref=clamp(w/3,2,48);
-  U base=mix(dark,pal[4],116);
-  quad(x,y,w,x,y+ref,w/2,base,mix(pal[4],pal[5],80));
-  for(int j=0;j<ref;j+=3){
-    int offset=sinQ(j*9+tick*3+(seed&255))*w/2400;
-    int width=(w-j)*(16+sinQ(j*21+tick*2)/85)/45;
-    U gleam=mix(base,pal[5],18+j*71/ref);
-    triangle(x+offset-width,y+j,x+offset+width,y+j+1,x+offset,y+j+3,gleam);
+  int x=p.x-240,y=100-p.y,w=(1370+(seed&1023))*240/p.z;
+  int h=w*(62+(seed>>11)%62)/100;
+  int a=side<0?32767:0,b=32767-a;
+  U addr=(U)banks[course][section&7];
+  batch();cmd(0x1e,1);cmd(0x21,1);cmd(0xdf,0x32);
+  cmd(0xa0,addr);cmd(0xa8,((addr>>8)&0xf0000)|256);
+  cmd(0xb8,0x708);cmd(0xc3,1);cmd(0xc6,0x101);cmd(0xc7,0x101);
+  cmd(0xc9,0x100);fcmd(0x48,1);fcmd(0x49,1);cmd(0xcb,0);
+  // Mirror the silhouette in short, independently displaced strips.
+  int depth=clamp(h*2/3,4,75);
+  for(int j=0;j<=depth;j+=2){
+    int shift=sinQ(j*17+tick*2+(seed&255))*w/9000;
+    U shade=(WHITE&0xffffff)|((U)(174-172*j/depth)<<24);
+    int v=32767-32767*j/depth;
+    point(x-w+shift,y-j,240,a,v,shade);point(x+w+shift,y-j,240,b,v,shade);
   }
-  quad(x,y-5,w,x,y+1,w*9/10,edge,mix(edge,pal[5],91));
-  // Low rocks and varying foliage break up the shoreline.
-  for(int k=0;k<13;k++){
-    U id=hash(seed+k*311);
-    int bx=x+((int)(id%187)-93)*w/100;
-    int radius=w*(3+((id>>19)%10))/100+1;
-    U stone=mix(dark,pal[1],(id>>10)&127);
-    quad(bx,y-3,radius,bx+radius/3,y-4-radius/2,radius/2,stone,light);
-    triangle(bx-radius,y-3,bx,y-3,bx+radius/3,y-4-radius/2,dark);
-  }
-  int ridge=w*(8+(seed%31))/100;
-  quad(top,y-h,ridge,x,y-4,w,dark,light);
-  triangle(top-ridge,y-h,top+ridge/2,y-h,x-w/3,y-4,light);
-  triangle(top+ridge,y-h,x+w,y-4,x+w/3,y-4,dark);
-  if(course==1)quad(top,y-h,ridge,top,y-h*2/3,ridge+w/6,WHITE,RGB(174,211,240));
-  if(course==0){
-    for(int k=0;k<24;k++){
-      U id=hash(seed+179*k);
-      int dx=(int)(id%155)-77;
-      int bx=x+dx*w/100,by=y-4-h*(100-absI(dx))/200;
-      int radius=w*(7+(id%13))/100;
-      U leaf=mix(dark,RGB(114,201,57),(id>>10)&127);
-      quad(bx,by,radius,bx+radius/4,by-radius,radius/3,dark,leaf);
-    }
-    int count=1+(seed>>13)%6;
-    for(int k=0;k<count;k++){
-      U id=hash(seed+k*71);
-      int tx=x+((int)(id%151)-75)*w/100,ty=y-(45+(int)((id>>7)%84))*w/100;
-      int b=tx+((int)((id>>13)%43)-21)*w/100,span=w*(12+(id>>21)%22)/100;
-      quad(tx,y-4,1+w/65,b,ty,1+w/105,RGB(73,44,35),RGB(178,115,52));
-      for(int m=-3;m<4;m++){
-        int tip=b+m*span/3,dy=ty+(m*m-4)*span/13;
-        triangle(b,ty,tip,dy,(b+tip)/2,ty-span/3-(m&1)*span/3,m&1?RGB(87,185,62):RGB(7,95,62));
-      }
-    }
-    if(seed%7<2){
-      int bx=x-side*w*((seed%29)+32)/100,roof=y-w*(24+(seed>>8)%13)/100;
-      int span=w*(15+(seed>>16)%13)/100;
-      U straw=mix(RGB(177,63,28),GOLD,(seed>>11)&191);
-      for(int m=-1;m<=1;m++)rect(bx+m*span*4/5,roof,1+w/42,y-roof,RGB(74,36,32));
-      quad(bx,roof,span,bx,roof+w/6,span,RGB(109,55,32),GOLD);
-      triangle(bx-span-w/16,roof,bx+span+w/16,roof,bx,roof-w/6,straw);
-      triangle(bx+span+w/16,roof,bx+span/2,roof,bx,roof-w/6,mix(straw,NAVY,96));
-      rect(bx-span/3,roof+1,1+span/2,1+w/9,NAVY);
-      if(w>60){
-        rect(bx+span/3,roof+w/32,span/3,1+w/15,pal[2]);
-        rect(bx-span-2,roof+w/6,2*span+4,2,RGB(105,53,30));
-      }
-    }
-  }else if(course==3){
-    for(int j=-2;j<=2;j++){
-      int xx=x+j*w/4,yy=y-h*(4+((seed>>(j+2))&7))/6;
-      quad(xx,yy,w/8,xx,y-3,w/8,light,dark);
-      rect(xx-w/8,yy,w/6,2,GOLD);
-      if(w>21)for(int n=1;n<5;n++)rect(xx-w/9,yy+3+n*w/10,w/8,1,RGB(254,181,96));
-    }
-  }else if(course==4){
-    triangle(x-w/15,y-3,x,y-2*h,x+w/15,y-3,WHITE);
+  batchType(4);
+  U tint=(WHITE&0xffffff)|((U)clamp(290-p.z/116,155,255)<<24);
+  point(x-w,y+h,240,a,0,tint);point(x+w,y+h,240,b,0,tint);
+  point(x-w,y,240,a,32767,tint);point(x+w,y,240,b,32767,tint);
+  batchType(4);cmd(0x21,0);cmd(0x1e,0);
+  if(course==4){
+    int tower=w*3/4;
+    triangle(p.x-w/28,p.y-2,p.x,p.y-tower,p.x+w/28,p.y-2,WHITE);
     for(int i=0;i<3;i++){
-      int a=tick/3+i*85;
-      triangle(x,y-2*h,x+sinQ(a)*h/1024,y-2*h+sinQ(a+64)*h/1024,x+w/16,y-2*h+1,WHITE);
+      int phase=tick/3+i*85;
+      triangle(p.x,p.y-tower,p.x+sinQ(phase)*tower/2048,p.y-tower+sinQ(phase+64)*tower/2048,p.x+w/22,p.y-tower+1,WHITE);
     }
   }
 }

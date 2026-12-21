@@ -30,8 +30,14 @@ the physics on a perspective grid and submits one triangle strip per
 row pair. Shading combines slope, reflections and projected ripples.
 A local 512 × 512 ripple texture follows the water in world coordinates.
 The GE filters it over the near surface. The far surface uses vertex colors
-to keep the detail from shimmering. Shoreline props are projected silhouettes
-seeded by track section.
+to keep the detail from shimmering. The build generates a 2048 × 128 panorama per
+course as four RGB565 texture pages. Camera heading selects the visible
+columns. The water samples that same panorama at displaced angles to
+approximate reflections. Shorelines use eight RGBA5551 cutouts per course
+with varying scale and orientation. Rippling strips mirror them below the
+waterline. Edit `tools/horizons.mjs` and `tools/banks.mjs` to regenerate
+the images during the next build. The assembler embeds the generated binary
+data from `src/`.
 
 `hull.h` builds close craft and pilots from 3D panels. Each craft uses
 the local tangent and the wave heights across its beam and along the hull
@@ -44,7 +50,7 @@ leaving gaps when the craft is airborne.
 `display.h` draws the
 480 by 272 overlay. The framebuffer stride is 512 pixels.
 
-`tests/jetski-psp.mjs` in the repository root uses romdev to play the ELF
+`tests/jetski-psp.mjs` in the repository root uses romdev to play the ELF or PBP
 in PPSSPP. Capture the menu, steering and an entire lap after changing
 the simulation. A fixed-address ELF running in PPSSPP does not establish
 retail firmware compatibility or frame rate on a physical PSP.

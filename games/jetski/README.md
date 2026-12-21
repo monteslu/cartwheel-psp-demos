@@ -10,9 +10,21 @@ to take the shortest clean line through the buoys.
 ![Banking into a turn](lean.png)
 ![Airborne over the lagoon](jump.png)
 
+## Course previews
+
+| Crater Atoll | Cold Sound |
+| --- | --- |
+| ![Volcano and palms](title.png) | ![Snowy ridges](cold-sound.png) |
+| **Red Reach** | **Iron Quay** |
+| ![Canyon](red-reach.png) | ![Waterfront at sunset](iron-quay.png) |
+| **Gale Bank** | **Wide camera at Crater Atoll** |
+| ![Storm clouds](gale-bank.png) | ![Wide chase view](wide.png) |
+
 ## Play
 
-Open [jetski.elf](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.1.0/jetski.elf) in PPSSPP. Pick a course with left or right, a rider with
+Open [Jetski.pbp](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/Jetski.pbp) in PPSSPP. For a homebrew-capable PSP, extract the [memory-stick ZIP](https://github.com/monteslu/cartwheel-psp-demos/releases/download/v0.2.0/jetski-psp-0.2.0.zip) at the root of the card. Check for `PSP/GAME/Jetski/EBOOT.PBP`. Testing so far is in PPSSPP.
+
+Pick a course with left or right, a rider with
 up or down, water conditions with R and one or three laps with L.
 Press Cross to launch. Hold it through the countdown to accelerate.
 
@@ -35,7 +47,7 @@ the bottom tracks progress across the race.
 ## Build and verify
 
 Run `node tools/build.mjs jetski` from the repository root with romdev running.
-To call the romdev PSP builder directly, use the following operation. Supply the absolute path to
+This generates the scenery first. To repeat the romdev build directly after that step, use the following operation. Supply the absolute path to
 this directory, including its headers, and an absolute output path.
 
 ```js
@@ -43,11 +55,13 @@ build({platform:"psp", path:"/absolute/path/to/games/jetski",
        output:"rom", outputPath:"/absolute/path/to/games/jetski/jetski.elf"})
 ```
 
-With romdev running and the ELF in this folder, run from the repository root:
+Use `node tools/package.mjs` to wrap the ELF and title screenshot in a PBP.
+For emulator tests, run these commands from the repository root. Omit the
+last argument to the capture command to test the ELF directly.
 
 ```sh
 for test in full race outside; do
-  node tests/jetski-psp.mjs "$test" "$test" &&
+  node tests/jetski-psp.mjs "$test" "$test" dist/Jetski.pbp &&
     node tests/jetski-psp-review.mjs "$test" "$test" || exit 1
 done
 ```
@@ -58,7 +72,7 @@ other two check winning and losing a lap and retrying. The tests save captures u
 
 ## Scope
 
-This is a PSP homebrew ELF for PPSSPP. It uses a dedicated fixed-point
+The PBP embeds the same PSP homebrew ELF provided separately for developers. It uses a dedicated fixed-point
 simulation, PSP graphics lists and PCM sound. The track geometry, buoy order,
 ramps and rider names come from the original game. It includes the circuit
 race only. Free roam, stunt mode, split screen, career progression, rider-eye
